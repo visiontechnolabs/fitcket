@@ -24,7 +24,7 @@
 							</div>
 						</div>
 						<div class="table-responsive">
-							<table class="table mb-0">
+							<table class="table mb-0" id="CityTable">
 								<thead class="table-light">
 									<tr>
 										<th>Index</th>

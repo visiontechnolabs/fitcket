@@ -11,7 +11,7 @@ class Cart extends User_Controller
 
     private $MERCHANT_KEY = "HMOTYj";
     private $SALT = "QhQBoy3OluMpjZAb804CHRGgRscXpPLO";
-private $PAYU_BASE_URL = "https://secure.payu.in";
+private $PAYU_BASE_URL = "https://test.payu.in/_payment";
 
     public function __construct()
     {
@@ -144,7 +144,7 @@ private $PAYU_BASE_URL = "https://secure.payu.in";
 
         echo json_encode(['status' => 'success']);
     }
-   public function pay()
+  public function pay()
 {
     $cart_items = $this->session->userdata('cart_items');
 
@@ -169,7 +169,7 @@ private $PAYU_BASE_URL = "https://secure.payu.in";
     // Generate unique txnid
     $txnid = 'TXN' . uniqid();
 
-    // Format amount
+    // Format amount with exactly 2 decimals
     $amount = number_format((float)$total, 2, '.', '');
 
     // Product info
@@ -179,19 +179,16 @@ private $PAYU_BASE_URL = "https://secure.payu.in";
     $email = filter_var($this->user['email'], FILTER_VALIDATE_EMAIL) 
         ? $this->user['email'] 
         : 'test@test.com';
-        // print_r($this->user['email']);p
-        // echo $email;
-        // die;
 
-    $firstname = $this->user['name'];
-    $phone = preg_replace('/\D/', '', $this->user['mobile']); // Ensure numeric
+    // $firstname = $this->user['name'];
+    $phone = preg_replace('/\D/', '', $this->user['mobile']); // ensure numeric
 
     // 1. Save order to `orders` table
     $order_data = [
-        'user_id' => $this->user['id'],
-        'total' => $amount,
-        'txnid' => $txnid,
-        'status' => 'pending',
+        'user_id'    => $this->user['id'],
+        'total'      => $amount,
+        'txnid'      => $txnid,
+        'status'     => 'pending',
         'created_at' => date('Y-m-d H:i:s')
     ];
     $this->db->insert('orders', $order_data);
@@ -200,50 +197,67 @@ private $PAYU_BASE_URL = "https://secure.payu.in";
     // 2. Save each cart item to `order_items`
     foreach ($cart_items as $item) {
         $item_data = [
-            'order_id' => $order_id,
-            'provider_id' => $item['id'],
-            'name' => $item['name'],
-            'image' => $item['image'],
-            'price' => $item['price'],
-            'duration' => $item['duration'],
-            'qty' => $item['qty'],
+            'order_id'   => $order_id,
+            'provider_id'=> $item['id'],
+            'name'       => $item['name'],
+            'image'      => $item['image'],
+            'price'      => $item['price'],
+            'duration'   => $item['duration'],
+            'qty'        => $item['qty'],
             'start_date' => $item['start_date']
         ];
         $this->db->insert('order_items', $item_data);
     }
 
-    // 3. Prepare PayU Pay form parameters
-    $hash_string = $this->MERCHANT_KEY . '|' . $txnid . '|' . $amount . '|' .
-                   $productinfo . '|' . $firstname . '|' . $email .
-                   '|||||||||||' . $this->SALT;
-    $hash = strtolower(hash('sha512', $hash_string));
+   // Ensure no double spaces in firstname
+$firstname = preg_replace('/\s+/', ' ', trim((string)($this->user['name'] ?? 'Guest')));
+
+// Only 5 udf vars
+$udf1 = $udf2 = $udf3 = $udf4 = $udf5 = '';
+
+// Correct sequence per PayU docs
+$hash_sequence = [
+    $this->MERCHANT_KEY,
+    $txnid,
+    $amount,
+    $productinfo,
+    $firstname,
+    $email,
+    $udf1, $udf2, $udf3, $udf4, $udf5
+];
+
+// Build the raw string with 5 udf + 5 empty placeholders + salt
+$hash_string = implode('|', $hash_sequence) . '||||||' . $this->SALT;
+$hash = strtolower(hash('sha512', $hash_string));
+
 
     $data = [
-        "action" => $this->PAYU_BASE_URL . "/_payment",
-        "MERCHANT_KEY" => $this->MERCHANT_KEY,
-        "txnid" => $txnid,
-        "amount" => $amount,
-        "productinfo" => $productinfo,
-        "firstname" => $firstname,
-        "email" => $email,
-        "phone" => $phone,
-        "surl" => base_url('cart/payu_callback'),
-        "furl" => base_url('cart/payu_callback'),
-        "hash" => $hash,
-        "service_provider" => "payu_paisa",
-        "order_id" => $order_id
+        "action" => $this->PAYU_BASE_URL,
+        "key"             => $this->MERCHANT_KEY,  // must be 'key' not 'MERCHANT_KEY'
+        "txnid"           => $txnid,
+        "amount"          => $amount,
+        "productinfo"     => $productinfo,
+        "firstname"       => $firstname,
+        "email"           => $email,
+        "phone"           => $phone,
+        "surl"            => base_url('cart/payu_callback'),
+        "furl"            => base_url('cart/payu_callback'),
+        "hash"            => $hash,
+        "service_provider"=> "payu_paisa",
+        "order_id"        => $order_id
     ];
 
-// echo "<pre>";
-// print_r($data);
-// die;
-    // Log for debugging
+    // Log data for debugging (never log salt or key in production)
     log_message('debug', 'PayU Payment Data: ' . json_encode($data));
+
+    // Optional: Uncomment to verify data manually
+    echo "<pre>"; print_r($data); die;
 
     $this->load->view('header');
     $this->load->view('payu_redirect', $data);
     $this->load->view('footer');
 }
+
 
 
   public function payu_callback()

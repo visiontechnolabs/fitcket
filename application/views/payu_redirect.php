@@ -4,7 +4,7 @@
     <p>Please do not refresh or press back.</p>
 </div>
 <form action="<?= $action ?>" method="post" id="payuForm">
-    <input type="hidden" name="key" value="<?= $MERCHANT_KEY ?>">
+<input type="hidden" name="key" value="<?= $key ?>">
     <input type="hidden" name="hash" value="<?= $hash ?>">
     <input type="hidden" name="txnid" value="<?= $txnid ?>">
     <input type="hidden" name="amount" value="<?= $amount ?>">

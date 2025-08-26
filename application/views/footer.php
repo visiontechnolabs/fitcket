@@ -19,11 +19,11 @@
             <div class="col-lg-3 col-md-6 mb-4">
                 <h5 class="fw-bold">Quick Links</h5>
                 <ul class="list-unstyled">
-                    <li><a href="#" class="text-white text-decoration-none">About Us</a></li>
-                    <li><a href="#" class="text-white text-decoration-none">Contact Us</a></li>
-                    <li><a href="#" class="text-white text-decoration-none">FAQs</a></li>
-                    <li><a href="#" class="text-white text-decoration-none">Terms & Conditions</a></li>
-                    <li><a href="#" class="text-white text-decoration-none">Privacy Policy</a></li>
+                    <li><a href="<?= base_url('about-us'); ?>" class="text-white text-decoration-none">About Us</a></li>
+                    <li><a href="<?= base_url('contact-us'); ?>" class="text-white text-decoration-none">Contact Us</a></li>
+                    <li><a href="<?= base_url('refund-policy'); ?>" class="text-white text-decoration-none">Refund-Policy</a></li>
+                    <li><a href="<?=base_url('terms-condition');?>" class="text-white text-decoration-none">Terms & Conditions</a></li>
+                    <li><a href="<?=base_url('privacy-policy');?>" class="text-white text-decoration-none">Privacy Policy</a></li>
                 </ul>
             </div>
 
@@ -79,8 +79,61 @@
 
 <script>
     const site_url = "<?= base_url(); ?>";
+     document.addEventListener('DOMContentLoaded', function() {
+            // Animate stats when they come into view
+            const observerOptions = {
+                threshold: 0.5,
+                rootMargin: '0px 0px -100px 0px'
+            };
+
+            const observer = new IntersectionObserver(function(entries) {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const statNumber = entry.target.querySelector('.stat-number');
+                        if (statNumber && !statNumber.classList.contains('animated')) {
+                            animateNumber(statNumber);
+                            statNumber.classList.add('animated');
+                        }
+                    }
+                });
+            }, observerOptions);
+
+            document.querySelectorAll('.stat-card').forEach(card => {
+                observer.observe(card);
+            });
+
+            function animateNumber(element) {
+                const finalNumber = element.textContent;
+                const isNumber = !isNaN(parseInt(finalNumber));
+                
+                if (isNumber) {
+                    const target = parseInt(finalNumber);
+                    let current = 0;
+                    const increment = target / 30;
+                    
+                    const timer = setInterval(() => {
+                        current += increment;
+                        if (current >= target) {
+                            element.textContent = finalNumber;
+                            clearInterval(timer);
+                        } else {
+                            element.textContent = Math.floor(current) + '+';
+                        }
+                    }, 50);
+                }
+            }
+
+            // Add hover effects for content-editable areas (for development)
+            document.querySelectorAll('.content-editable').forEach(element => {
+                element.addEventListener('mouseenter', function() {
+                    this.style.cursor = 'pointer';
+                });
+            });
+        });
+
 </script>
 
 <script src="<?= base_url('assets/js/user/custom.js') ?>?v=<?= time() ?>"></script>
+
 </body>
 </html>

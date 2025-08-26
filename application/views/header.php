@@ -11,6 +11,13 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 
   <style>
+     :root {
+        --primary-color: #6f42c1;
+        --secondary-color: #1a1a1a;
+        --accent-color: #8e44ad;
+        --text-dark: #2d3436;
+        --bg-light: #f8f9fa;
+    }
     footer .bi {
     font-size: 1.2rem;
 }
@@ -19,7 +26,7 @@ footer a:hover {
     text-decoration: underline;
 }
     .top-bar {
-      background-color: #007bff;
+      background-color: #6f42c1;
       color: #fff;
       font-size: 14px;
       padding: 13px 80px;
@@ -482,6 +489,7 @@ footer a:hover {
       .edemand-banner { padding:20px; }
     }
     @media (min-width:769px){ .mobile-bottom-menu{ display:none; } }
+    
   
   </style>
 </head>
@@ -533,7 +541,7 @@ footer a:hover {
         <li class="nav-item"><a class="nav-link <?= ($segment == 'services' ? 'active' : '') ?>" href="<?= base_url('services'); ?>">Services</a></li>
         <li class="nav-item"><a class="nav-link <?= ($segment == 'providers' ? 'active' : '') ?>" href="<?= base_url('providers'); ?>">Providers</a></li>
         <li class="nav-item"><a class="nav-link <?= ($segment == 'about-us' ? 'active' : '') ?>" href="<?= base_url('about-us'); ?>">About Us</a></li>
-        <li class="nav-item"><a class="nav-link <?= ($segment == 'contact' ? 'active' : '') ?>" href="<?= base_url('contact'); ?>">Contact Us</a></li>
+        <li class="nav-item"><a class="nav-link <?= ($segment == 'contact' ? 'active' : '') ?>" href="<?= base_url('contact-us'); ?>">Contact Us</a></li>
       </ul>
       <div class="d-flex align-items-center">
         <div class="cart-icon me-3">

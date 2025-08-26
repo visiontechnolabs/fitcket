@@ -39,7 +39,7 @@ public function fetch_customers()
                  ->or_like('mobile', $search)
                  ->group_end();
     }
-    $total = $this->db->count_all_results('users', FALSE); // count with filters
+    $total = $this->db->count_all_results('users', FALSE); 
 
     $this->db->limit($limit, $offset);
     $query = $this->db->get();
@@ -51,7 +51,22 @@ public function fetch_customers()
 
     echo json_encode($data);
 }
+ public function togglePartnerStatus()
+{
+    $partnerId = $this->input->post('partner_id');
+    $status = $this->input->post('status');
 
+    $this->db->trans_start();
+    $this->db->where('id', $partnerId)->update('users', ['isActive' => $status]);
+    $this->db->where('provider_id', $partnerId)->update('provider', ['isActive' => $status]);
+    $this->db->trans_complete();
+
+    if ($this->db->trans_status() === FALSE) {
+        echo json_encode(['status' => 'error', 'message' => 'Failed to update user status.']);
+    } else {
+        echo json_encode(['status' => 'success']);
+    }
+}
 
 
 }

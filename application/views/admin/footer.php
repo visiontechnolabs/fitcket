@@ -145,10 +145,15 @@
 
 <script src="<?= base_url('assets/plugins/perfect-scrollbar/js/perfect-scrollbar.js') ?>"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.13/js/intlTelInput.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@yaireo/tagify"></script>
+
 <script>
   const site_url = "<?= base_url(); ?>";
 </script>
-  
+  <script>
+    const BASE_URL = "<?= base_url(); ?>";
+    const GET_BOOKINGS_URL = "<?= base_url('provider/customers/get_bookings_ajax'); ?>";
+</script>
 
 <script src="<?= base_url('assets/js/custom.js') ?>?v=<?= time() ?>"></script>
 <script src="https://gitcdn.github.io/bootstrap-toggle/2.2.2/js/bootstrap-toggle.min.js"></script>

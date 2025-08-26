@@ -17,6 +17,7 @@
 </footer>
 
 </div>
+</div>
 
 <!--end wrapper-->
 
@@ -145,6 +146,8 @@
 
 <script src="<?= base_url('assets/plugins/perfect-scrollbar/js/perfect-scrollbar.js') ?>"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.13/js/intlTelInput.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 <script>
 const site_url = "<?= base_url(); ?>";
 </script>
@@ -152,7 +155,7 @@ const site_url = "<?= base_url(); ?>";
     const BASE_URL = "<?= base_url(); ?>";
     const GET_BOOKINGS_URL = "<?= base_url('provider/customers/get_bookings_ajax'); ?>";
 </script>
-<script src="<?= base_url('assets/js/custom.js') ?>?v=<?= time() ?>"></script>
+<script src="<?= base_url('assets/js/provider/custom.js') ?>?v=<?= time() ?>"></script>
 <script src="https://gitcdn.github.io/bootstrap-toggle/2.2.2/js/bootstrap-toggle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
@@ -162,7 +165,6 @@ const site_url = "<?= base_url(); ?>";
 <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/js/all.min.js" integrity="sha512-b+nQTCdtTBIRIbraqNEwsjB6UvL3UEMkXnhzd8awtCYh0Kcsjl9uEgwVFVbhoj3uu1DO1ZMacNvLoyJJiNfcvg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
 
-<script src="https://cdn.jsdelivr.net/npm/@yaireo/tagify"></script>
 
 
 <!--app JS-->
@@ -270,6 +272,39 @@ $("#show_hide_password a").on('click', function (event) {
 
             });
   });
+  const ctx = document.getElementById('bookingChart').getContext('2d');
+const bookingChart = new Chart(ctx, {
+    type: 'bar', // use 'line' for line chart
+    data: {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+        datasets: [{
+            label: 'Bookings',
+            data: <?= json_encode($bookings_by_month) ?>,
+            backgroundColor: 'rgba(54, 162, 235, 0.6)',
+            borderColor: 'rgba(54, 162, 235, 1)',
+            borderWidth: 1,
+            borderRadius: 6,
+            hoverBackgroundColor: 'rgba(255,99,132,0.7)',
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return `Bookings: ${context.parsed.y}`;
+                    }
+                }
+            }
+        },
+        scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, ticks: { stepSize: 5 } }
+        }
+    }
+});
 </script>
 
 </body>

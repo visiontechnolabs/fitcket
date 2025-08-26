@@ -71,6 +71,15 @@ $route['edit_city/(:num)'] = 'admin/category/edit_city/$1';
 $route['partner'] = 'admin/partner';
 $route['loginAsPartner/(:num)'] = 'admin/partner/loginAsPartner/$1';
 $route['customers'] = 'admin/customers';
+$route['bookings'] = 'admin/booking';
+$route['about_us'] = 'admin/page';
+$route['contact_us'] = 'admin/page/contact_us';
+$route['privacy_policy'] = 'admin/page/privacy_policy';
+$route['refund_policy'] = 'admin/page/refund_policy';
+$route['terms_condition'] = 'admin/page/terms_condition';
+
+
+
 
 
 
@@ -85,6 +94,8 @@ $route['service'] = 'provider/service';
 $route['add_service'] = 'provider/service/add_service';
 $route['edit_service/(:num)'] = 'provider/service/edit_service/$1';
 $route['provider/logout'] = 'provider/login/logout';
+$route['customer'] = 'provider/customers';
+$route['booking'] = 'provider/customers/booking';
 
 
 // User Route
@@ -93,15 +104,24 @@ $route['provider_details/(:num)'] = 'profile/provider_details/$1';
 $route['services'] = 'services';
 $route['login'] = 'login';
 $route['logout'] = 'login/logout';
-$route['customer'] = 'provider/customers';
-$route['booking'] = 'provider/customers/booking';
+
+$route['about-us'] = 'page';
+$route['contact-us'] = 'page/contact_us';
+$route['terms-condition'] = 'page/terms_condition';
+$route['privacy-policy'] = 'page/privacy_policy';
+$route['refund-policy'] = 'page/refund_policy';
+
+
+
+
+
 
 
 
 $route['sign_in'] = 'login/sign_in';
 $route['cart'] = 'cart';
 $route['profile'] = 'profile/profile';
-$route['contact'] = 'home/contact';
+// $route['contact'] = 'home/contact';
 
 
 

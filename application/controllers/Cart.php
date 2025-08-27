@@ -9,9 +9,9 @@ require_once(APPPATH . 'core/User_Controller.php');
 class Cart extends User_Controller
 {
 
-    private $MERCHANT_KEY = "HMOTYj";
+    private $MERCHANT_KEY = "0bFu8Y";
     private $SALT = "QhQBoy3OluMpjZAb804CHRGgRscXpPLO";
-private $PAYU_BASE_URL = "https://test.payu.in/_payment";
+    private $PAYU_BASE_URL = "https://secure.payu.in/_payment";
 
     public function __construct()
     {
@@ -19,9 +19,11 @@ private $PAYU_BASE_URL = "https://test.payu.in/_payment";
 
 
         parent::__construct();
-        if (!$this->user) {
-            redirect('login');
-        }
+        // $method = $this->router->fetch_method();
+
+        // if (!$this->user && $method !== 'payu_callback') {
+        //     redirect('login');
+        // }
 
 
     }
@@ -121,7 +123,7 @@ private $PAYU_BASE_URL = "https://test.payu.in/_payment";
         $found = false;
         foreach ($cart as &$item) {
             if ($item['id'] == $provider_id && $item['duration'] == $duration) {
-                $item['qty'] = $quantity; // ✅ Update only the day card
+                $item['qty'] = $quantity;
                 $found = true;
                 break;
             }
@@ -144,177 +146,196 @@ private $PAYU_BASE_URL = "https://test.payu.in/_payment";
 
         echo json_encode(['status' => 'success']);
     }
-  public function pay()
-{
-    $cart_items = $this->session->userdata('cart_items');
+    public function pay()
+    {
+        $cart_items = $this->session->userdata('cart_items');
+        if (!$cart_items || empty($cart_items)) {
+            redirect('cart/view');
+        }
 
-    if (!$cart_items || empty($cart_items)) {
-        redirect('cart/view');
-    }
+        // Calculate total
+        $subtotal = 0;
+        foreach ($cart_items as $item) {
+            $subtotal += floatval($item['price']) * intval($item['qty']);
+        }
+        $total = $subtotal;
 
-    // Calculate total
-    $subtotal = 0;
-    foreach ($cart_items as $item) {
-        $subtotal += floatval($item['price']) * intval($item['qty']);
-    }
+        if ($total <= 0) {
+            $this->session->set_flashdata('error', 'Invalid payment amount.');
+            redirect('cart/view');
+        }
 
-    $total = $subtotal;
+        $txnid = 'TXN' . uniqid();
+        // $amount = number_format((float)$total, 2, '.', '');
+        $amount = "1.00";
+        $productinfo = "Cart Payment";
+        $email = filter_var($this->user['email'], FILTER_VALIDATE_EMAIL)
+            ? trim($this->user['email'])
+            : 'test@test.com';
+        $phone = preg_replace('/\D/', '', $this->user['mobile']);
 
-    // Validate amount
-    if ($total <= 0) {
-        $this->session->set_flashdata('error', 'Invalid payment amount.');
-        redirect('cart/view');
-    }
-
-    // Generate unique txnid
-    $txnid = 'TXN' . uniqid();
-
-    // Format amount with exactly 2 decimals
-    $amount = number_format((float)$total, 2, '.', '');
-
-    // Product info
-    $productinfo = "Cart Payment";
-
-    // Validate and set email
-    $email = filter_var($this->user['email'], FILTER_VALIDATE_EMAIL) 
-        ? $this->user['email'] 
-        : 'test@test.com';
-
-    // $firstname = $this->user['name'];
-    $phone = preg_replace('/\D/', '', $this->user['mobile']); // ensure numeric
-
-    // 1. Save order to `orders` table
-    $order_data = [
-        'user_id'    => $this->user['id'],
-        'total'      => $amount,
-        'txnid'      => $txnid,
-        'status'     => 'pending',
-        'created_at' => date('Y-m-d H:i:s')
-    ];
-    $this->db->insert('orders', $order_data);
-    $order_id = $this->db->insert_id();
-
-    // 2. Save each cart item to `order_items`
-    foreach ($cart_items as $item) {
-        $item_data = [
-            'order_id'   => $order_id,
-            'provider_id'=> $item['id'],
-            'name'       => $item['name'],
-            'image'      => $item['image'],
-            'price'      => $item['price'],
-            'duration'   => $item['duration'],
-            'qty'        => $item['qty'],
-            'start_date' => $item['start_date']
+        // 1. Save order
+        $order_data = [
+            'user_id' => $this->user['id'],
+            'total' => $amount,
+            'txnid' => $txnid,
+            'status' => 'pending',
+            'created_at' => date('Y-m-d H:i:s')
         ];
-        $this->db->insert('order_items', $item_data);
+        $this->db->insert('orders', $order_data);
+        $order_id = $this->db->insert_id();
+
+        // 2. Save each cart item
+        foreach ($cart_items as $item) {
+            $item_data = [
+                'order_id' => $order_id,
+                'provider_id' => $item['id'],
+                'name' => trim($item['name']),
+                'image' => $item['image'],
+                'price' => $item['price'],
+                'duration' => $item['duration'],
+                'qty' => $item['qty'],
+                'start_date' => $item['start_date']
+            ];
+            $this->db->insert('order_items', $item_data);
+        }
+
+        // Ensure no double spaces in firstname
+        $firstname = preg_replace('/\s+/', ' ', trim((string) ($this->user['name'] ?? 'Guest')));
+
+        $udf1 = $udf2 = $udf3 = $udf4 = $udf5 = '';
+
+        $hash_string = $this->MERCHANT_KEY . '|' . $txnid . '|' . $amount . '|' . $productinfo . '|' .
+            $firstname . '|' . $email . '|' . $udf1 . '|' . $udf2 . '|' . $udf3 . '|' .
+            $udf4 . '|' . $udf5 . '||||||' . $this->SALT;
+
+        $hash = strtolower(hash('sha512', $hash_string));
+
+        // Debug
+        log_message('debug', 'PayU Hash String: ' . $hash_string);
+        log_message('debug', 'Generated Hash: ' . $hash);
+        log_message('debug', 'PayU hash string segment count: ' . count(explode('|', $hash_string)));
+
+
+        $data = [
+            "action" => $this->PAYU_BASE_URL,
+            "key" => $this->MERCHANT_KEY,
+            "txnid" => $txnid,
+            "amount" => $amount,
+            "productinfo" => $productinfo,
+            "firstname" => $firstname,
+            "email" => $email,
+            "phone" => $phone,
+            "surl" => base_url('cart/payu_callback'),
+            "furl" => base_url('cart/payu_callback'),
+            "hash" => $hash,
+            "service_provider" => "payu_paisa",
+            "order_id" => $order_id,
+            "udf1" => $udf1,
+            "udf2" => $udf2,
+            "udf3" => $udf3,
+            "udf4" => $udf4,
+            "udf5" => $udf5
+        ];
+
+        $this->load->view('header');
+        $this->load->view('payu_redirect', $data);
+        $this->load->view('footer');
     }
 
-   // Ensure no double spaces in firstname
-$firstname = preg_replace('/\s+/', ' ', trim((string)($this->user['name'] ?? 'Guest')));
-
-// Only 5 udf vars
-$udf1 = $udf2 = $udf3 = $udf4 = $udf5 = '';
-
-// Correct sequence per PayU docs
-$hash_sequence = [
-    $this->MERCHANT_KEY,
-    $txnid,
-    $amount,
-    $productinfo,
-    $firstname,
-    $email,
-    $udf1, $udf2, $udf3, $udf4, $udf5
-];
-
-// Build the raw string with 5 udf + 5 empty placeholders + salt
-$hash_string = implode('|', $hash_sequence) . '||||||' . $this->SALT;
-$hash = strtolower(hash('sha512', $hash_string));
 
 
-    $data = [
-        "action" => $this->PAYU_BASE_URL,
-        "key"             => $this->MERCHANT_KEY,  // must be 'key' not 'MERCHANT_KEY'
-        "txnid"           => $txnid,
-        "amount"          => $amount,
-        "productinfo"     => $productinfo,
-        "firstname"       => $firstname,
-        "email"           => $email,
-        "phone"           => $phone,
-        "surl"            => base_url('cart/payu_callback'),
-        "furl"            => base_url('cart/payu_callback'),
-        "hash"            => $hash,
-        "service_provider"=> "payu_paisa",
-        "order_id"        => $order_id
-    ];
 
-    // Log data for debugging (never log salt or key in production)
-    log_message('debug', 'PayU Payment Data: ' . json_encode($data));
+    public function payu_callback()
+    {
+        // Read & log POST
+        $posted = $this->input->post(NULL, TRUE); // XSS filtered
+        log_message('debug', 'PayU Callback POST Data: ' . json_encode($posted));
 
-    // Optional: Uncomment to verify data manually
-    echo "<pre>"; print_r($data); die;
+        if (empty($posted)) {
+            $this->session->set_flashdata('error', 'No response from payment gateway.');
+            redirect('cart/view');
+            return;
+        }
 
+        $status = (string) ($posted['status'] ?? '');
+        $txnid = (string) ($posted['txnid'] ?? '');
+        $amount = (string) ($posted['amount'] ?? '');
+        $productinfo = (string) ($posted['productinfo'] ?? '');
+        $firstname = preg_replace('/\s+/', ' ', trim((string) ($posted['firstname'] ?? '')));
+        $email = (string) ($posted['email'] ?? '');
+        $keyReturned = (string) ($posted['key'] ?? $this->MERCHANT_KEY);
+        $posted_hash = (string) ($posted['hash'] ?? '');
+
+        $udf1 = (string) ($posted['udf1'] ?? '');
+        $udf2 = (string) ($posted['udf2'] ?? '');
+        $udf3 = (string) ($posted['udf3'] ?? '');
+        $udf4 = (string) ($posted['udf4'] ?? '');
+        $udf5 = (string) ($posted['udf5'] ?? '');
+
+        $additionalCharges = isset($posted['additionalCharges']) ? (string) $posted['additionalCharges'] : '';
+
+        $order = $this->db->get_where('orders', ['txnid' => $txnid])->row();
+        if (!$order) {
+            log_message('error', 'Order not found for txnid: ' . $txnid);
+            $this->session->set_flashdata('error', 'Invalid transaction!');
+            redirect('cart/view');
+            return;
+        }
+
+
+        $base = $this->SALT . '|' . $status
+            . '||||||'                          // exactly 6 pipes after status
+            . $udf5 . '|' . $udf4 . '|' . $udf3 . '|' . $udf2 . '|' . $udf1 . '|'
+            . $email . '|' . $firstname . '|' . $productinfo . '|' . $amount . '|' . $txnid . '|' . $keyReturned;
+
+        $reverse_hash_string = $additionalCharges !== '' ? ($additionalCharges . '|' . $base) : $base;
+
+        $calculatedHash = strtolower(hash('sha512', $reverse_hash_string));
+
+        // Debug
+        log_message('debug', 'Callback Hash String: ' . $reverse_hash_string);
+        log_message('debug', 'Calculated Hash: ' . $calculatedHash);
+        log_message('debug', 'Received Hash: ' . $posted_hash);
+        log_message('debug', 'PayU reverse hash segment count: ' . count(explode('|', $reverse_hash_string)));
+
+        // Verify hash
+        if (!hash_equals($posted_hash, $calculatedHash)) {
+            log_message('error', 'Hash mismatch on PayU callback for txnid: ' . $txnid);
+            $this->db->where('txnid', $txnid)->update('orders', ['status' => 'failed']);
+            $this->session->set_flashdata('error', 'Hash mismatch! Payment could not be verified.');
+            redirect('cart/view');
+            return;
+        }
+
+        // Process result
+        if (strcasecmp($status, 'success') === 0) {
+            $this->db->where('txnid', $txnid)->update('orders', ['status' => 'success']);
+            $this->session->unset_userdata('cart_items');
+            log_message('info', 'Payment successful for txnid: ' . $txnid);
+            log_message('debug', 'Affected rows after update: ' . $this->db->affected_rows());
+            log_message('debug', 'Received status: ' . $status);
+
+            $this->session->set_flashdata('success', 'Payment successful! Transaction ID: ' . htmlspecialchars($txnid));
+            redirect('cart/success');
+
+        } else {
+            $this->db->where('txnid', $txnid)->update('orders', ['status' => 'failed']);
+            $this->db->where('order_id', $order->id)->update('order_items', ['status' => 'failed']);
+            log_message('info', 'Payment failed for txnid: ' . $txnid . ' with status: ' . $status);
+            $this->session->set_flashdata('error', 'Payment failed or cancelled!');
+        }
+
+        redirect('cart/view');
+    }
+
+
+
+public function success() {
     $this->load->view('header');
-    $this->load->view('payu_redirect', $data);
+    $this->load->view('success');
     $this->load->view('footer');
 }
-
-
-
-  public function payu_callback()
-{
-    $posted = $this->input->post();
-    $status = $posted['status'] ?? '';
-    $txnid = $posted['txnid'] ?? '';
-    $amount = $posted['amount'] ?? '';
-    $email = $posted['email'] ?? '';
-    $firstname = $posted['firstname'] ?? '';
-    $productinfo = $posted['productinfo'] ?? '';
-    $hash = $posted['hash'] ?? '';
-
-    $order = $this->db->get_where('orders', ['txnid' => $txnid])->row();
-
-    if (!$order) {
-        $this->session->set_flashdata('error', 'Invalid transaction!');
-        redirect('cart/view');
-        return;
-    }
-
-    // Build hash sequence (reverse order as per PayU docs)
-    $hashSeq = $this->SALT . '|' . $status
-        . '|||||||||||' . $email
-        . '|' . $firstname
-        . '|' . $productinfo
-        . '|' . $amount
-        . '|' . $txnid
-        . '|' . $this->MERCHANT_KEY;
-
-    $calculatedHash = strtolower(hash('sha512', $hashSeq));
-
-    if ($hash !== $calculatedHash) {
-        $this->session->set_flashdata('error', 'Hash mismatch! Payment could not be verified.');
-        redirect('cart/view');
-        return;
-    }
-
-    if ($status === "success") {
-        // Mark order as success
-        $this->db->where('txnid', $txnid)->update('orders', ['status' => 'success']);
-
-        // // Optionally update all order_items to success
-        // $this->db->where('order_id', $order->id)->update('order_items', ['status' => 'success']);
-
-        $this->session->unset_userdata('cart_items');
-        $this->session->set_flashdata('success', 'Payment successful! Transaction ID: ' . htmlspecialchars($txnid));
-    } else {
-        $this->db->where('txnid', $txnid)->update('orders', ['status' => 'failed']);
-        $this->db->where('order_id', $order->id)->update('order_items', ['status' => 'failed']);
-
-        $this->session->set_flashdata('error', 'Payment failed or cancelled!');
-    }
-
-    redirect('cart/view');
-}
-
 
 
 }

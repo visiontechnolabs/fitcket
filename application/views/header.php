@@ -21,6 +21,31 @@
     footer .bi {
     font-size: 1.2rem;
 }
+.text-primary {
+  color: var(--primary-color) !important;
+}
+.btn-outline-primary{
+  color: var(--primary-color) !important;
+
+}
+.bg-primary {
+  background-color: var(--primary-color) !important;
+}
+
+.border-primary {
+  border-color: var(--primary-color) !important;
+}
+
+.btn-primary {
+  background-color: var(--primary-color) !important;
+  border-color: var(--primary-color) !important;
+}
+
+a,
+a:focus,
+a:hover {
+  color: var(--primary-color);
+}
 
 footer a:hover {
     text-decoration: underline;
